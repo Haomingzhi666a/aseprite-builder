@@ -95,7 +95,32 @@ jobs:
             wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Linux-Release-x64.zip
             unzip Skia-Linux-Release-x64.zip -d skia
           fi
-      - uses: aseprite/get-ninja@main
+      - name: Install Ninja on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = "1.12.0"
+          $archive = if ($env:RUNNER_ARCH -eq "ARM64") { "ninja-winarm64.zip" } else { "ninja-win.zip" }
+          $destination = Join-Path $env:USERPROFILE ".local\bin"
+          $expectedSha512 = if ($env:RUNNER_ARCH -eq "ARM64") {
+            "35b9228d91c133eabf8318b0842d6621be7b11ffaa46bfc3cf0cfe9aa5858c2db7b5dc7c475444f0da8cd07b35304e0c61f53cf264f258a6902c74b26438c248"
+          } else {
+            "cb271573df79c36a61bf6f63ff7aca7e2e7e3764c1ef0ce8e6f4667dae54326f905061cf56f19aea37625c94eeb96abc8f643b14d0e65da70e2e6cf9d127a52a"
+          }
+
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/ninja-build/ninja/releases/download/v$version/$archive" -OutFile $archive
+
+          $actualSha512 = (Get-FileHash -Algorithm SHA512 -LiteralPath $archive).Hash.ToLowerInvariant()
+          if ($actualSha512 -ne $expectedSha512) {
+            throw "Invalid SHA512 checksum for $archive"
+          }
+
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value $destination
+          & (Join-Path $destination "ninja.exe") --version
+      - uses: aseprite/get-ninja@27788a2a3a1d6106713702d6741e4ee95f3cc10a
+        if: runner.os != 'Windows'
       - uses: ilammy/msvc-dev-cmd@v1.13.0
         if: runner.os == 'Windows'
       - name: Generating Makefiles
