@@ -87,7 +87,7 @@ jobs:
           if [[ "${{ runner.os }}" == "Windows" ]] ; then
             choco install wget -y --no-progress
             wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Windows-Release-x64.zip
-            powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath 'Skia-Windows-Release-x64.zip' -DestinationPath 'skia' -Force"
+            unzip Skia-Windows-Release-x64.zip -d skia
           elif [[ "${{ runner.os }}" == "macOS" ]] ; then
             wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-arm64.zip
             unzip Skia-macOS-Release-arm64.zip -d skia
@@ -155,7 +155,7 @@ jobs:
             exit 1
           fi
 
-          # Keep translations and licensing files; omit most Git metadata.
+          # Keep translations and licensing files; omit only Git metadata.
           rm -rf "$strings_dir/.git"
       - name: Make portable zip
         working-directory: aseprite/build/bin
